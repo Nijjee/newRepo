@@ -11,7 +11,7 @@ DATA_FILE = "lessons.json"
 # Модель занятия (на основе твоих требований)
 class Lesson(BaseModel):
     id: int
-    group: str              # группа (или список групп через запятую)
+    group: str              # группа
     audience: str
     teacher: str
     start_time: str         # "08:30", "10:00" и т.д.
