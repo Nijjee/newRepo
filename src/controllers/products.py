@@ -1,49 +1,49 @@
 from fastapi import APIRouter
 
-router = APIRouter(prefix="/products", tags=["products"])
+router = APIRouter(prefix="/subjects", tags=["subjects"])
 
-products = [
+subjects = [
     {
-        "name": "Молоко 3.2%",
-        "count": 10,
-        "price": 102
+        "name": "Математика",
+        "hours_per_week": 5,
+        "teacher": "Иванов И.И."
     },
     {
-        "name": "Молоко 2.5%",
-        "count": 13,
-        "price": 91
+        "name": "Физика",
+        "hours_per_week": 3,
+        "teacher": "Петрова А.С."
     },
     {
-        "name": "Сыр Сливочный 35%",
-        "count": 43,
-        "price": 298
+        "name": "История",
+        "hours_per_week": 2,
+        "teacher": "Сидоров В.В."
     },
     {
-        "name": "Сыр плавленный с грибами",
-        "count": 10,
-        "price": 165
+        "name": "Литература",
+        "hours_per_week": 4,
+        "teacher": "Кузнецова Е.М."
     },
     {
-        "name": "Сыр чечил",
-        "count": 12,
-        "price": 100
+        "name": "Английский язык",
+        "hours_per_week": 3,
+        "teacher": "Смирнова О.П."
     },
     {
-        "name": "Сметана 10%",
-        "count": 30,
-        "price": 120
+        "name": "Химия",
+        "hours_per_week": 2,
+        "teacher": "Волков Д.А."
     },
     {
-        "name": "Сметана 20%",
-        "count": 2,
-        "price": 150
+        "name": "Биология",
+        "hours_per_week": 2,
+        "teacher": "Новикова Т.С."
     }
 ]
 
-# Получить список всех продуктов
+# Получить список всех предметов
 @router.get("/")
-async def get_products():
+async def get_subjects():
     return {
-        "products": products,
-        "total": len(products)
+        "subjects": subjects,
+        "total": len(subjects)
     }
