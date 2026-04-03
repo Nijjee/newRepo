@@ -4,91 +4,79 @@ from typing import List, Optional
 import json
 import os
 
-app = FastAPI(title="API Расписания занятий")
+app = FastAPI(title="API Предметов")
 
-DATA_FILE = "lessons.json"
+DATA_FILE = "subjects.json"
 
-# Модель занятия (на основе твоих требований)
-class Lesson(BaseModel):
-    id: int
-    group: str              # группа (или список групп через запятую)
-    audience: str
+# Модель предмета
+class Subject(BaseModel):
+    id: Optional[int] = None  # ID генерируется на сервере
+    name: str
+    hours_per_week: int
     teacher: str
-    start_time: str         # "08:30", "10:00" и т.д.
-    end_time: str
-    subject: str            # название дисциплины
 
 # Вспомогательные функции для работы с JSON
-def load_lessons() -> List[dict]:
+def load_subjects() -> List[dict]:
     if not os.path.exists(DATA_FILE):
         return []
     with open(DATA_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
 
-def save_lessons(lessons: List[dict]):
+def save_subjects(subjects: List[dict]):
     with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(lessons, f, ensure_ascii=False, indent=2)
+        json.dump(subjects, f, ensure_ascii=False, indent=2)
 
-# Валидация времени начала (бизнес-правило)
-def validate_start_time(time_str: str):
-    valid = ["08:30", "10:00", "11:50", "13:20", "14:50"]
-    if time_str not in valid:
-        raise HTTPException(400, detail=f"Недопустимое время начала: {time_str}. Допустимые: {', '.join(valid)}")
-
-# GET всех занятий + sorting
-@app.get("/lessons", response_model=List[Lesson])
-def get_lessons(sorting: Optional[str] = Query(None, description="asc или desc по названию дисциплины")):
-    lessons = load_lessons()
+# GET всех предметов + сортировка
+@app.get("/subjects", response_model=List[Subject])
+def get_subjects(sorting: Optional[str] = Query(None, description="asc или desc по названию предмета")):
+    subjects = load_subjects()
     
     if sorting == "asc":
-        lessons.sort(key=lambda x: x["subject"].lower())
+        subjects.sort(key=lambda x: x["name"].lower())
     elif sorting == "desc":
-        lessons.sort(key=lambda x: x["subject"].lower(), reverse=True)
+        subjects.sort(key=lambda x: x["name"].lower(), reverse=True)
     
-    return lessons
+    return subjects
 
-# POST — создать новое занятие
-@app.post("/lessons", response_model=Lesson, status_code=201)
-def create_lesson(lesson: Lesson):
-    validate_start_time(lesson.start_time)
+# POST — создать новый предмет
+@app.post("/subjects", response_model=Subject, status_code=201)
+def create_subject(subject: Subject):
+    subjects = load_subjects()
+    new_id = max((s.get("id", 0) for s in subjects), default=0) + 1
     
-    lessons = load_lessons()
-    new_id = max((l["id"] for l in lessons), default=0) + 1
-    lesson_dict = lesson.dict()
-    lesson_dict["id"] = new_id
-    lessons.append(lesson_dict)
-    save_lessons(lessons)
+    subject_dict = subject.model_dump()  # В Pydantic v1 используйте .dict()
+    subject_dict["id"] = new_id
+    subjects.append(subject_dict)
+    save_subjects(subjects)
     
-    return lesson_dict
+    return subject_dict
 
-# PUT — обновить занятие по id
-@app.put("/lessons/{lesson_id}", response_model=Lesson)
-def update_lesson(lesson_id: int, lesson: Lesson):
-    validate_start_time(lesson.start_time)
+# PUT — обновить предмет по id
+@app.put("/subjects/{subject_id}", response_model=Subject)
+def update_subject(subject_id: int, subject: Subject):
+    subjects = load_subjects()
+    for i, existing in enumerate(subjects):
+        if existing["id"] == subject_id:
+            subject_dict = subject.model_dump()
+            subject_dict["id"] = subject_id
+            subjects[i] = subject_dict
+            save_subjects(subjects)
+            return subject_dict
     
-    lessons = load_lessons()
-    for i, existing in enumerate(lessons):
-        if existing["id"] == lesson_id:
-            lesson_dict = lesson.dict()
-            lesson_dict["id"] = lesson_id
-            lessons[i] = lesson_dict
-            save_lessons(lessons)
-            return lesson_dict
-    
-    raise HTTPException(404, detail="Занятие не найдено")
+    raise HTTPException(404, detail="Предмет не найден")
 
-# DELETE — удалить занятие
-@app.delete("/lessons/{lesson_id}")
-def delete_lesson(lesson_id: int):
-    lessons = load_lessons()
-    for i, lesson in enumerate(lessons):
-        if lesson["id"] == lesson_id:
-            del lessons[i]
-            save_lessons(lessons)
-            return {"message": "Занятие удалено успешно"}
+# DELETE — удалить предмет
+@app.delete("/subjects/{subject_id}")
+def delete_subject(subject_id: int):
+    subjects = load_subjects()
+    for i, subject in enumerate(subjects):
+        if subject["id"] == subject_id:
+            del subjects[i]
+            save_subjects(subjects)
+            return {"message": "Предмет удален успешно"}
     
-    raise HTTPException(404, detail="Занятие не найдено")
+    raise HTTPException(404, detail="Предмет не найден")
 
 @app.get("/")
 def root():
-    return {"message": "API расписания университета. Перейдите в /docs для Swagger."}
+    return {"message": "API предметов университета. Перейдите в /docs для Swagger."}
